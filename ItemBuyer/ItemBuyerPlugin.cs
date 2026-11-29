@@ -24,7 +24,7 @@ using System;
 namespace ItemBuyer;
 
 [Export(typeof(IPlugin))]
-internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2 {
+internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand {
 	public string Name => nameof(ItemBuyerPlugin);
 	public string RepositoryName => "dm1tz/ItemBuyer";
 	public Version Version => typeof(ItemBuyerPlugin).Assembly.GetName().Version ?? throw new InvalidOperationException(nameof(Version));
@@ -33,7 +33,7 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 
 	private static readonly SemaphoreSlim BuyItemSemaphore = new(1, 1);
 
-	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null) {
+	public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancellationToken = default) {
 		if (additionalConfigProperties == null) {
 			return Task.CompletedTask;
 		}
@@ -55,11 +55,11 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		return Task.CompletedTask;
 	}
 
-	public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamID = 0) {
+	public async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamID = 0, CancellationToken cancellationToken = default) {
 		ArgumentNullException.ThrowIfNull(bot);
 
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
 		ArgumentException.ThrowIfNullOrEmpty(message);
@@ -90,13 +90,13 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		internal static PurchaseResult Failure(string error) => new(false, string.Empty, string.Empty, error);
 	}
 
-	private static async Task<string?> ResponseBuyItem(Bot bot, EAccess access, string targetAppID, string targetItemDefID, string targetQuantity) {
+	private static async Task<string?> ResponseBuyItem(Bot bot, EBotUserAccess access, string targetAppID, string targetItemDefID, string targetQuantity) {
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
-		if (access < EAccess.Master) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		if (!bot.IsConnectedAndLoggedOn) {
@@ -136,9 +136,9 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		return bot.Commands.FormatBotResponse(response);
 	}
 
-	private static async Task<string?> ResponseBuyItem(EAccess access, string botNames, string targetAppID, string targetItemDefID, string targetQuantity, ulong steamID = 0) {
+	private static async Task<string?> ResponseBuyItem(EBotUserAccess access, string botNames, string targetAppID, string targetItemDefID, string targetQuantity, ulong steamID = 0) {
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
@@ -153,7 +153,7 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.Master ? Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.Master ? Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => ResponseBuyItem(bot, Commands.GetProxyAccess(bot, access, steamID), targetAppID, targetItemDefID, targetQuantity))).ConfigureAwait(false);
@@ -163,13 +163,13 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		return responses.Count > 0 ? string.Join(Environment.NewLine, responses) : null;
 	}
 
-	private static async Task<string?> ResponseCheckPrice(Bot bot, EAccess access, string targetAppID, string targetItemDefID, string targetQuantity) {
+	private static async Task<string?> ResponseCheckPrice(Bot bot, EBotUserAccess access, string targetAppID, string targetItemDefID, string targetQuantity) {
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
-		if (access < EAccess.FamilySharing) {
-			return access > EAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.FamilySharing) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		if (!bot.IsConnectedAndLoggedOn) {
@@ -209,9 +209,9 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		return bot.Commands.FormatBotResponse(response);
 	}
 
-	private static async Task<string?> ResponseCheckPrice(EAccess access, string botNames, string targetAppID, string targetItemDefID, string targetQuantity, ulong steamID = 0) {
+	private static async Task<string?> ResponseCheckPrice(EBotUserAccess access, string botNames, string targetAppID, string targetItemDefID, string targetQuantity, ulong steamID = 0) {
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
 		ArgumentException.ThrowIfNullOrEmpty(botNames);
@@ -226,7 +226,7 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		HashSet<Bot>? bots = Bot.GetBots(botNames);
 
 		if ((bots == null) || (bots.Count == 0)) {
-			return access >= EAccess.FamilySharing ? Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
+			return access >= EBotUserAccess.FamilySharing ? Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotNotFound, botNames)) : null;
 		}
 
 		IList<string?> results = await Utilities.InParallel(bots.Select(bot => ResponseCheckPrice(bot, Commands.GetProxyAccess(bot, access, steamID), targetAppID, targetItemDefID, targetQuantity))).ConfigureAwait(false);
@@ -317,7 +317,7 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 
 		Uri approveReferer = new(ArchiWebHandler.SteamCheckoutURL, $"/checkout/approvetxn/{transactionID}/?returnurl={encodedReturnURL}&canceledurl={encodedCanceledURL}");
 
-		HtmlDocumentResponse? approveResponse = await bot.ArchiWebHandler.WebBrowser.UrlPostToHtmlDocument(approveRequest, data: form, referer: approveReferer, requestOptions: WebBrowser.ERequestOptions.ReturnRedirections).ConfigureAwait(false);
+		HtmlDocumentResponse? approveResponse = await bot.ArchiWebHandler.WebBrowser.UrlPostToHtmlDocument(approveRequest, data: form, referer: approveReferer, requestOptions: EWebRequestOptions.ReturnRedirections).ConfigureAwait(false);
 
 		if (approveResponse == null) {
 			return PurchaseResult.Failure(string.Format(CultureInfo.CurrentCulture, Strings.ErrorObjectIsNull, nameof(approveResponse)));
@@ -329,7 +329,7 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 
 		Uri finalizeRequest = approveResponse.FinalUri;
 
-		HtmlDocumentResponse? finalizeResponse = await bot.ArchiWebHandler.WebBrowser.UrlGetToHtmlDocument(finalizeRequest, referer: approveRequest, requestOptions: WebBrowser.ERequestOptions.ReturnRedirections).ConfigureAwait(false);
+		HtmlDocumentResponse? finalizeResponse = await bot.ArchiWebHandler.WebBrowser.UrlGetToHtmlDocument(finalizeRequest, referer: approveRequest, requestOptions: EWebRequestOptions.ReturnRedirections).ConfigureAwait(false);
 
 		if (finalizeResponse == null) {
 			return PurchaseResult.Failure(string.Format(CultureInfo.CurrentCulture, Strings.ErrorObjectIsNull, nameof(finalizeResponse)));
@@ -348,17 +348,17 @@ internal sealed class ItemBuyerPlugin : IASF, IGitHubPluginUpdates, IBotCommand2
 		return result with { Success = true };
 	}
 
-	private static string? ResponseVersion(EAccess access) {
+	private static string? ResponseVersion(EBotUserAccess access) {
 		if (!Enum.IsDefined(access)) {
-			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EAccess));
+			throw new InvalidEnumArgumentException(nameof(access), (int) access, typeof(EBotUserAccess));
 		}
 
-		if (access < EAccess.FamilySharing) {
-			return access > EAccess.None ? Commands.FormatStaticResponse(Strings.ErrorAccessDenied) : null;
+		if (access < EBotUserAccess.FamilySharing) {
+			return access > EBotUserAccess.None ? Commands.FormatStaticResponse(Strings.ErrorAccessDenied) : null;
 		}
 
 		return Commands.FormatStaticResponse(string.Format(CultureInfo.CurrentCulture, Strings.BotVersion, nameof(ItemBuyerPlugin), typeof(ItemBuyerPlugin).Assembly.GetName().Version));
 	}
 
-	public Task OnLoaded() => Task.CompletedTask;
+	public Task OnLoaded(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
