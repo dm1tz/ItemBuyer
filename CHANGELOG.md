@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/dm1tz/ItemBuyer/compare/0.4.1...1.0.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires ASF V7
+
+### Features
+
+* adapt to ASF V7.0.0.10 ([ba36705](https://github.com/dm1tz/ItemBuyer/commit/ba36705e9cc8d690904241f72dc1c0b3878042d8))
+
 ## [0.4.1](https://github.com/dm1tz/ItemBuyer/compare/0.4.0...0.4.1) (2026-09-20)
 
 
